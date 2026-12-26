@@ -66,7 +66,7 @@ a{color:#fff}
  <div class="two"><button id="cpu">CPUと書く</button><button id="local">1台でみんなで</button></div>
  <div class="two"><label>あなたの名前<input id="name" maxlength="8" autocomplete="off" placeholder="名なし"></label>
  <label>難易度<select id="diff"><option value="-1">おまかせ</option><option value="0">かんたん</option><option value="1">ふつう</option><option value="2">むずかしい</option><option value="3">激ムズ</option></select></label></div>
- <p class="note" id="credit" style="font-size:13px">筆順データ：<a href="https://github.com/parsimonhi/animCJK">AnimCJK</a>（<a href="https://ftp.gnu.org/non-gnu/chinese-fonts-truetype/LICENSE">Arphic Public License</a>）の中心線を縮小して使用／通信：公開中継サーバー（EMQX・HiveMQ・Eclipse）</p>
+ <p class="note" id="credit" style="font-size:13px">筆順データ：<a href="https://github.com/parsimonhi/animCJK">AnimCJK</a>（<a href="https://ftp.gnu.org/non-gnu/chinese-fonts-truetype/LICENSE">Arphic Public License</a>）の中心線を縮小して使用／通信：公開中継サーバー（EMQX・HiveMQ・shiftr.io・Mosquitto）</p>
 </section>
 
 <section class="pane" id="lobby" hidden>
@@ -133,7 +133,7 @@ const KANJI={
 "飛":[[352,146,406,153,622,106,646,133,630,189,640,289,692,383,764,433,828,445,837,337],[749,117,771,152,714,222],[676,227,769,263,810,305],[442,236,479,287,477,902],[337,261,353,310,195,403],[291,375,334,409,296,683,232,799,137,872],[140,525,202,533,576,431,606,452,595,548,619,677,704,810,802,869,888,887,918,871,904,721],[725,499,748,533,694,596],[645,598,757,648,793,692]],
 "鶴":[[175,200,140,353],[189,250,450,192,482,226,419,281],[292,76,334,108,279,309,188,488,70,633],[187,418,229,498,216,848],[346,307,421,358],[293,426,482,397],[356,445,382,474,374,670],[307,527,475,502],[295,614,479,583],[252,713,488,672],[645,62,682,96,593,225],[543,223,576,264,580,619],[593,233,750,208,791,234,743,399],[600,331,699,312],[597,401,727,378],[600,491,758,462],[600,605,619,587,854,548,904,588,837,858,794,886,722,833],[467,723,443,860],[550,681,579,780],[633,665,679,750],[720,646,787,722]]};
 /* ---- 通信 ---- */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://public:public@public.cloud.shiftr.io/','wss://test.mosquitto.org:8081/'];
 const KZ=(()=>{
   const PRE='issho-kakizome-',web=/^https?:$/.test(location.protocol),RX=/^kz-[0-9]{6}$/;
   const ss={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}}};
@@ -145,12 +145,12 @@ const KZ=(()=>{
   /* 公開MQTTサーバーに同時接続し、各端末が自分の状態を丸ごと送る。1つでも生きていれば遊べる */
   const TE=new TextEncoder(),TD=new TextDecoder(),str=t=>{const b=TE.encode(t);return[b.length>>8,b.length&255,...b]};
   const pkt=(h,b)=>{const l=[];let n=b.length;do{l.push(n%128|(n>127?128:0));n=n>>7}while(n);return new Uint8Array([h,...l,...b])};
-  function mqtt(url,topic,on){ // 必要な分だけの MQTT 3.1.1 クライアント (QoS 0)
+  function mqtt(addr,topic,on){const au=addr.match(/\/\/(\w+):(\w+)@/),url=addr.replace(/\/\/.*@/,'//'); // 必要な分だけの MQTT 3.1.1 クライアント (QoS 0)
     let ws=null,buf=new Uint8Array(0),up=false,stop=false,wait=1500,tm=0,ka=0,seen=0;
     const raw=b=>{try{if(ws&&ws.readyState===1)ws.send(b)}catch{}};
     function open(){if(stop)return;clearTimeout(tm);let w;try{w=ws=new WebSocket(url,'mqtt')}catch{return retry()}
       w.binaryType='arraybuffer';buf=new Uint8Array(0);seen=Date.now();
-      w.onopen=()=>raw(pkt(0x10,[...str('MQTT'),4,2,0,30,...str('kz'+Math.random().toString(36).slice(2,14))]));
+      w.onopen=()=>raw(pkt(0x10,[...str('MQTT'),4,au?0xC2:2,0,30,...str('kz'+Math.random().toString(36).slice(2,14)),...(au?[...str(au[1]),...str(au[2])]:[])]));
       w.onmessage=e=>{if(ws!==w)return;seen=Date.now();const a=new Uint8Array(e.data),c=new Uint8Array(buf.length+a.length);c.set(buf);c.set(a,buf.length);buf=c;
         for(;;){let n=0,m=1,k=1,ok=false;while(k<buf.length&&k<5){const b=buf[k++];n+=(b&127)*m;m*=128;if(!(b&128)){ok=true;break}}
           if(!ok||buf.length<k+n)break;if(n>20000){w.close();return}const t=buf[0]>>4,b=buf.slice(k,k+n);buf=buf.slice(k+n);
