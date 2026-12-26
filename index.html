@@ -139,7 +139,7 @@ const KZ=(()=>{
   const ss={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}}};
   const K={web,RX,host:ss.get('kz-host'),status:()=>{},
     invited(){const h=location.hash.slice(1);return RX.test(h)&&h!==K.host?h:null},
-    url:c=>location.origin+location.pathname+'?openExternalBrowser=1#'+c,
+    url:c=>location.origin+location.pathname+'?openExternalBrowser=1&v=7#'+c,
     own(c){K.host=c;ss.set('kz-host',c)},
     mark(c){try{history.replaceState(null,'',location.pathname+location.search+(c?'#'+c:''))}catch{}}};
   /* 公開MQTTサーバーに同時接続し、各端末が自分の状態を丸ごと送る。1つでも生きていれば遊べる */
@@ -504,7 +504,7 @@ document.fonts&&document.fonts.ready.then(()=>G.screen==='play'&&ui());
   if(!r){$('net').textContent='フレンドとつなぐには、通信できる環境で開いてください。CPU戦と1台で遊ぶのは、このままできます。';return}
   lobby=r;const dead=()=>{lobby=null;$('make').disabled=true;$('rooms').textContent='';$('net').textContent='つなげませんでした。'};
   let tried=false;
-  r.onConnection(c=>{netUI();if(c&&!tried){tried=true;if(old&&typeof old.r==='string'&&KZ.RX.test(old.r)&&Date.now()-old.at<9e5&&G.screen==='home')enter(old.r,old)}},dead);
+  r.onConnection(c=>{netUI();if(c&&!tried){tried=true;if(old&&typeof old.r==='string'&&KZ.RX.test(old.r)&&(!location.hash||location.hash==='#'+old.r)&&Date.now()-old.at<9e5&&G.screen==='home')enter(old.r,old)}},dead);
   r.onPeers(()=>netUI());
 })();
 }
